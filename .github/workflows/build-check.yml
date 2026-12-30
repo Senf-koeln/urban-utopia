@@ -1,0 +1,42 @@
+name: Build check
+
+# Runs on every pull request to main. Uses no secrets and deploys nothing.
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: build-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-check:
+    name: Build check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HUSKY: 0
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: node .yarn/releases/yarn-4.8.1.cjs install --immutable
+
+      - name: Build design tokens
+        run: node .yarn/releases/yarn-4.8.1.cjs tokens:build
+
+      - name: Build web app
+        run: node .yarn/releases/yarn-4.8.1.cjs vite:build
+
+      - name: Build server
+        run: node .yarn/releases/yarn-4.8.1.cjs server:build
